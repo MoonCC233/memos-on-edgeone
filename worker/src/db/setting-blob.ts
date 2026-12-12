@@ -3,7 +3,7 @@
  * Provides the same interface as the original D1-based settings but uses Blob storage
  */
 
-import { BlobSettingsStore, SystemSetting, UserSetting } from "./settings-blob";
+import { BlobSettingsStore, INSTANCE_SETTING_PREFIX, SystemSetting, UserSetting } from "./settings-blob";
 
 // Re-export types for compatibility
 export type UserSettingRow = UserSetting;
@@ -69,7 +69,6 @@ export async function setSystemSetting(
 }
 
 // Instance setting helpers (same as before for compatibility)
-const INSTANCE_SETTING_PREFIX = "instance/settings/";
 
 export function normalizeInstanceSettingName(name: string): string {
   if (!name) {

@@ -9,6 +9,11 @@ const SETTINGS_PREFIX = 'settings/';
 const INSTANCE_SETTINGS_KEY = 'settings/instance.json';
 const USER_SETTINGS_PREFIX = 'settings/users/';
 
+// Canonical resource-name prefix for instance settings rows, e.g.
+// "instance/settings/GENERAL". Rows written by older callers may use the
+// bare key form instead ("GENERAL").
+export const INSTANCE_SETTING_PREFIX = "instance/settings/";
+
 export interface SystemSetting {
   name: string;
   value: string;
@@ -33,10 +38,26 @@ export class BlobSettingsStore {
     const all = await this.getAllInstanceSettings();
     const exact = all.find(s => s.name === name);
     if (exact) return exact;
+
     // The frontend stores full "instance/settings/KEY" names, while backend
-    // callers often pass a bare "KEY" — match on the last path segment.
-    const bare = (n: string) => n.split('/').pop() || n;
-    return all.find(s => bare(s.name) === bare(name)) || null;
+    // callers often pass a bare "KEY". Fall back only between those two
+    // canonical forms of the requested key — never to an arbitrary alternate
+    // path that merely ends with the same segment (e.g. a row named
+    // "foo/GENERAL" must not satisfy a request for "instance/settings/GENERAL",
+    // otherwise InstanceContext would consume its value as the canonical
+    // setting).
+    const key = name.split('/').pop() || name;
+    const canonicalName = `${INSTANCE_SETTING_PREFIX}${key}`;
+    if (canonicalName !== name) {
+      const canonical = all.find(s => s.name === canonicalName);
+      if (canonical) return canonical;
+    }
+    const bareName = key;
+    if (bareName !== name) {
+      const bare = all.find(s => s.name === bareName);
+      if (bare) return bare;
+    }
+    return null;
   }
 
   async getAllInstanceSettings(): Promise<SystemSetting[]> {
