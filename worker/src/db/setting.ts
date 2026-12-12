@@ -11,7 +11,7 @@
  * shared with all other blob access.
  */
 
-import { BlobSettingsStore, SystemSetting, UserSetting } from "./settings-blob";
+import { BlobSettingsStore, INSTANCE_SETTING_PREFIX, SystemSetting, UserSetting } from "./settings-blob";
 
 export interface UserSettingRow {
   user_id: number;
@@ -85,8 +85,6 @@ export async function setSystemSetting(
   return store(db).setInstanceSetting(name, value, description);
 }
 
-const INSTANCE_SETTING_PREFIX = "instance/settings/";
-
 export function normalizeInstanceSettingName(name: string): string {
   if (!name) {
     return "";
@@ -104,7 +102,8 @@ export async function getInstanceSetting(
   db: D1Database,
   name: string
 ): Promise<SystemSettingRow | null> {
-  // BlobSettingsStore matches exact names and bare last-segment names, so
-  // both "GENERAL" and "instance/settings/GENERAL" resolve to the same row.
+  // BlobSettingsStore resolves the exact name first, then falls back only to
+  // the canonical "instance/settings/KEY" form and its bare "KEY" legacy form,
+  // so both spellings reach the same row without matching unrelated paths.
   return store(db).getInstanceSetting(name);
 }
