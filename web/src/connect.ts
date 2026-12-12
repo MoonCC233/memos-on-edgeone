@@ -560,9 +560,12 @@ export const instanceServiceClient = {
         AI: "aiSetting",
       };
       const caseName = caseMap[keyName] || "generalSetting";
-      return { name: data.name || name, value: { case: caseName, value: parsed } };
+      // Always use the requested name format (e.g. "instance/settings/GENERAL")
+      // instead of data.name (which is just "GENERAL"), so the setting can be
+      // found by InstanceContext which looks up the full prefixed name.
+      return { name, value: { case: caseName, value: parsed } };
     } catch {
-      return { name: data.name || name, value: { case: undefined, value: {} } };
+      return { name, value: { case: undefined, value: {} } };
     }
   },
 
